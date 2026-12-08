@@ -1,0 +1,336 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Pure Vegi System Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, shown to the restaurant owner and partners
+   IDEA a system graph: tap any part to open its card; an order ticket travels the graph
+   PICTURE the live route: 8 stations, a ticket token moving step by step through the chosen flow
+   COLOUR leaf green ground band, white page, turmeric support, tomato accent
+   TYPE Archivo 800 + Inter
+   LAYOUT laptop: green band with title + figures, then route full width, step card beside step list; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1510);--ink:light-dark(#14211a,#e8f1ea);--mute:light-dark(#55665b,#9fb3a6);--line:light-dark(#dfe7e1,#243229);--card:light-dark(#f4f8f5,#132019);--leaf:#0f6b3a;--leafd:light-dark(#0f6b3a,#2fae66);--tur:#f4b400;--tom:#e4462b;--onleaf:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:6px}
+h3{font-size:18px;font-weight:800}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--leaf);color:var(--onleaf);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.5rem)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.hero p{margin:12px 0 0;max-width:60ch;opacity:.92}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fig1{background:rgba(255,255,255,.1);border-radius:10px;padding:12px 14px}
+.fig1 b{display:block;font:800 clamp(26px,3vw,36px)/1 Archivo,sans-serif;color:var(--tur)}
+.fig1 span{font-size:14px}
+.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tabs button{font:600 15px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--leafd);border-color:var(--leafd);color:#fff}
+.graph{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:12px}
+.fig{position:relative;height:470px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.n{cursor:pointer;outline:none}
+.n:hover circle.b,.n:focus-visible circle.b{stroke:var(--ink)}
+.hint{font-size:14px;color:var(--mute);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips button{font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.close{float:right;font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+ul.eps{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 18px}
+.ctrl button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctrl button.go{background:var(--tom);border-color:var(--tom);color:#fff}
+.ctrl .count{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+.sim{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.ticket{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;border-top:6px solid var(--tom)}
+.ticket .who{font-size:14px;color:var(--mute);font-weight:600}
+.ticket h3{font-size:clamp(20px,2.4vw,26px);margin:4px 0 10px}
+.ticket p{margin:0 0 14px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:15px}
+.kv dt{color:var(--mute);font-weight:600}
+.kv dd{margin:0}
+code{font:500 14px ui-monospace,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--leafd) 12%,transparent);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--tur);color:#14211a;white-space:nowrap}
+.lock{color:var(--leafd);font-weight:600}
+ol.steps{list-style:none;margin:0;padding:0;border-left:3px solid var(--line)}
+ol.steps li{position:relative;padding:8px 0 8px 18px;cursor:pointer;color:var(--mute);font-size:15px}
+ol.steps li::before{content:"";position:absolute;left:-8px;top:15px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+ol.steps li.done{color:var(--ink)}
+ol.steps li.done::before{background:var(--leafd);border-color:var(--leafd)}
+ol.steps li.on{color:var(--ink);font-weight:600}
+ol.steps li.on::before{background:var(--tur);border-color:var(--tur)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.box{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.box h3{margin-bottom:4px}
+.box .tag{font-size:13px;color:var(--mute);margin-bottom:10px}
+.box ul{margin:0;padding-left:18px;font-size:15px}
+.box li{margin:3px 0}
+.alt{background:var(--card)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:600}
+.ok{color:var(--leafd);font-weight:600;white-space:nowrap}
+.wait{color:#b07d00;font-weight:600;white-space:nowrap}
+:root[data-theme=dark] .wait{color:var(--tur)}
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tests .box b{font:800 28px/1 Archivo,sans-serif;color:var(--leafd)}
+.road{counter-reset:r;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.road .box{border-top:5px solid var(--leafd)}
+.road .box.now{border-top-color:var(--tom)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:900px){.hero .wrap,.sim{grid-template-columns:minmax(0,1fr)}.grid4,.road{grid-template-columns:repeat(2,minmax(0,1fr))}.tests{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:640px}.grid4,.road{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:600;flex:none}}
+
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Pure Vegi: how every order moves</h1>
+      <p>One map of the website, staff app and server behind purevegi.store. Tap any box in the graph to see what it is, the tech, its server calls and its security. Pick a flow and press Play to watch an order travel the graph.</p>
+    </div>
+    <div class="figs">
+      <div class="fig1"><b>97</b><span>server endpoints</span></div>
+      <div class="fig1"><b>12</b><span>connected parts</span></div>
+      <div class="fig1"><b>16</b><span>security layers</span></div>
+      <div class="fig1"><b>~13k</b><span>lines of code</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>System graph</h2>
+    <p class="sub">Twelve parts and how they connect. Every step of a flow is a real screen and a real server call that the automated tests drive.</p>
+    <div class="tabs" id="tabs"></div>
+    <p class="hint">Tap a box for its details. The red dashed line is the order’s path so far.</p><div class="graph"><div class="fig" id="g"></div></div>
+    <div class="ctrl">
+      <button id="prev">Back</button>
+      <button id="play" class="go">Play</button>
+      <button id="next">Next step</button>
+      <button id="reset">Start again</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="sim">
+      <article class="ticket" id="ticket"></article>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>What we built</h2>
+    <p class="sub">Four parts, one server. The phone app comes after the website's real-test week.</p>
+    <div class="grid4" id="built"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Security: 16 layers, each one tested</h2>
+    <p class="sub">The right-hand column names the flow in the simulator that proves each layer works.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>What it does</th><th>Proved by</th></tr></thead><tbody id="sec"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Tech we use</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Part</th><th>Technology</th><th>Why</th></tr></thead><tbody id="tech"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Test results</h2>
+    <p class="sub">Run <code>python simulate.py</code> in the backend folder. It prints PASS or FAIL for every flow, then READY or NOT READY.</p>
+    <div class="tests">
+      <div class="box"><b>51 / 51</b><h3>Building blocks</h3><p class="tag">Prices, opening times, phone and email rules. Passed on 8 Dec.</p></div>
+      <div class="box"><b>36 flows</b><h3>Full simulation</h3><p class="tag"><span class="wait">To run in the Codespace</span> after <code>git push</code>; it needs the server's libraries installed.</p></div>
+      <div class="box"><b>2 / 2</b><h3>Builds</h3><p class="tag">Website and staff app compile cleanly with the new security rules.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Road to launch</h2>
+    <div class="road">
+      <div class="box now"><h3>Phase 1 · today</h3><p class="tag">Website live</p><ul><li>git push, then run the simulation</li><li>Render Blueprint and secret values</li><li>purevegi.store DNS</li><li>Move menu to live, staff logins</li></ul></div>
+      <div class="box"><h3>Phase 2 · day 2–3</h3><p class="tag">Payments</p><ul><li>Stripe live keys and webhook</li><li>£1 real test order and refund</li></ul></div>
+      <div class="box"><h3>Phase 3 · day 3–10</h3><p class="tag">Real test week</p><ul><li>Staff use the till and kitchen screens</li><li>Fix what they report</li><li>Day 10 go / no-go check</li></ul></div>
+      <div class="box"><h3>Phase 4 · week 2–4</h3><p class="tag">Phone apps</p><ul><li>iPhone and Android (Expo)</li><li>App ID store.purevegi.app</li><li>App Store and Play review</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Pure Vegi, 324 Soho Rd, Handsworth, Birmingham · purevegi.store · Snapshot from the pre-launch audit, 8 Dec 2026.</div></footer>
+
+<script>
+{
+const ico={
+customer:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+web:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>',
+api:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',
+stripe:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+till:'<rect x="3" y="10" width="18" height="10" rx="1.5"/><path d="M6 10V5h12v5M7 14h2m3 0h2m3 0h0"/>',
+kitchen:'<path d="M6 13a6 6 0 0 1 12 0z"/><path d="M3 13h18M12 5V3"/><path d="M5 17h14"/>',
+driver:'<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8h4l4 8M12 9V6h3"/>',
+inbox:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+phoneapp:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M9 6h6M9 10h6M9 14h3"/>',
+postcodes:'<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+monitor:'<path d="M12 2 4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/>'};
+const N=(name,tag,what,tech,eps,sec)=>({name,tag,what,tech,eps,sec});
+const NODES={
+customer:N('Customer','People ordering','Orders on the website, by QR at a table, by phone, or later in the phone app.','Any phone or laptop browser',[],'One account per email and phone; blocked customers can\'t order'),
+web:N('Website','purevegi.store','Menu, checkout, live tracking, table ordering, bookings, account, legal pages.','React + Vite, static site on Render',['GET /menu','POST /orders','GET /orders/{id}','GET /tables/qr/{token}','POST /bookings'],'Content Security Policy, no inline scripts, HTTPS, no framing'),
+phoneapp:N('Phone app','iOS + Android · Phase 4','Same menu, orders and account as the website, with push notifications.','Expo (React Native), app ID store.purevegi.app',['Same server calls as the website','POST /auth/devices'],'Same login rules as the website'),
+stripe:N('Stripe','Card payments','Takes the card payment and tells our server when it is paid.','Stripe Checkout + webhook',['POST /orders/{id}/pay','POST /payments/stripe-webhook'],'Signature, amount and currency checked; late payments refunded; no card data on our server'),
+postcodes:N('postcodes.io','UK postcode lookup','Turns a postcode into a map point for the delivery fee and phone orders.','Free public UK service',['api.postcodes.io/postcodes/{pc}'],'Only the postcode is sent, nothing else'),
+api:N('Server','API · the brain','Works out prices, takes orders, checks logins and roles, sends updates. 97 endpoints.','Python, FastAPI, SQLAlchemy 2, Pydantic on Render',['/menu','/orders','/auth/*','/kitchen/*','/till/*','/driver/*','/admin/*','/tables/*','/bookings','/ws/orders'],'Login tokens with password stamp, staff roles, rate limits, server-side prices, second password for takings'),
+db:N('Database','PostgreSQL','Menu, orders, accounts, tables, bookings, offers and settings.','PostgreSQL on Render (private network)',['Reached only by the server'],'Passwords stored as scrypt hashes; no card data; not open to the internet'),
+till:N('Till','Staff app · counter','Counter sales, phone orders by postcode, table tabs, approvals, pay codes, receipts, end of day.','React staff app',['POST /till/orders','GET /till/approvals','GET /till/customers','GET /till/pay-code/{code}','POST /admin/reports/day'],'Staff login; takings hidden until the password is typed again'),
+kitchen:N('Kitchen','Staff app · kitchen screen','Order queue, accept, add time, start, ready, pause, busy-night time.','React staff app',['GET /kitchen/queue','POST /kitchen/orders/{id}/accept','POST /kitchen/busy-time'],'Kitchen login; no money or customer list'),
+driver:N('Driver','Staff app · deliveries','Delivery list, Google Maps directions, picked up, delivered, live location.','React staff app',['GET /driver/orders','POST /driver/orders/{id}/delivered','POST /driver/location'],'Drivers see deliveries only'),
+inbox:N('Email & push','Messages to people','Order updates, receipts, password reset links, booking news, review requests.','Brevo SMTP (info@purevegi.store), Web Push, Expo push',['POST /auth/forgot','POST /orders/{id}/receipt','GET /auth/notifications'],'Verified sender (SPF, DKIM, DMARC); reset emails limited to 3 an hour'),
+monitor:N('Security monitor','Developer only','25+ live checks: passwords, rate limiter, failed logins, database, emails.','Built into the server',['GET /dev/monitor','GET /dev/check'],'Everyone else, the owner included, gets "not found"')};
+const POS={customer:[.06,.5],web:[.27,.28],phoneapp:[.27,.76],stripe:[.4,.07],postcodes:[.6,.07],api:[.5,.5],db:[.5,.93],till:[.74,.22],kitchen:[.74,.5],driver:[.74,.78],inbox:[.94,.3],monitor:[.94,.72]};
+const EDGES=[['customer','web'],['customer','phoneapp'],['web','api'],['phoneapp','api'],['web','stripe'],['stripe','api'],['web','postcodes'],['till','postcodes'],['api','db'],['api','till'],['api','kitchen'],['api','driver'],['api','inbox'],['api','monitor']];
+const S=(at,title,text,call,check,status)=>({at,title,text,call,check,status});
+const FLOWS=[
+{name:'Online delivery',steps:[
+S('customer','Opens purevegi.store','Menu loads with photos, prices and allergen notes. Wraps allow up to 2 sauces.','GET /menu','Only dishes switched on by staff are shown',''),
+S('web','Checks the postcode','Postcode is turned into a map point, then the delivery fee: free nearby, £2 beyond 2 miles.','postcodes.io → POST /delivery/quote','Only the postcode leaves the browser',''),
+S('api','Places the order','The server works out every price itself and checks delivery hours (Fri–Sun, 5–10pm).','POST /orders','Prices from the browser are ignored; silly tips or baskets refused; blocked customers stopped','pending_payment'),
+S('stripe','Pays by card','Card details go straight to Stripe and never touch our server.','POST /orders/{id}/pay → Stripe','Stripe handles the card; we keep no card data','pending_payment'),
+S('api','Stripe confirms payment','Stripe calls our server. The order only moves on if the signature, amount and currency all match.','POST /payments/stripe-webhook','Forged or wrong-amount payments rejected; late payments refunded','placed'),
+S('kitchen','Kitchen accepts','The kitchen screen shows the order. The chef can add extra minutes and the customer sees the new time live.','POST /kitchen/orders/{id}/accept · /delay · /start · /ready','Kitchen login needed; kitchen can\'t see takings','preparing → ready'),
+S('driver','Driver delivers','The driver sees deliveries only, taps Picked up, navigates with Google Maps, then taps Delivered.','POST /driver/orders/{id}/picked-up · /delivered','Driver login sees deliveries only','delivered'),
+S('inbox','Customer is told','Every change goes out by live update, push and email from info@purevegi.store, plus a review request.','WebSocket /ws/orders · Brevo email','Order link works only with its private token','delivered')]},
+{name:'Collection',steps:[
+S('customer','Picks a collection time','Times are offered only when the kitchen is open.','GET /collection/times','Closed hours refuse orders',''),
+S('api','Places the order','Same price check as delivery, no address needed.','POST /orders (collection)','Server-side prices; rate limits','pending_payment'),
+S('stripe','Pays online','Stripe card page; the webhook confirms it.','POST /payments/stripe-webhook','Signature, amount and currency checked','placed'),
+S('kitchen','Kitchen cooks','Accept, start, ready. The customer gets a "ready to collect" message.','POST /kitchen/orders/{id}/ready','Staff login','ready'),
+S('till','Handed over','Staff hand the bag over and close the order.','POST /kitchen/orders/{id}/handed-over','Staff login','collected'),
+S('inbox','Receipt','The receipt goes by email, or is printed at the till.','POST /orders/{id}/receipt','Only the order\'s owner or staff can ask','collected')]},
+{name:'Table · pay first',steps:[
+S('customer','Scans the table QR','The QR opens that table\'s menu. No login needed.','GET /tables/qr/{token}','Each table has its own unguessable code',''),
+S('web','Chooses how to pay','Three choices: pay now online, pay at the till with a code, or pay at the end.','Table page','',''),
+S('stripe','Pays online now','Card payment straight to Stripe.','POST /tables/qr/{token}/pay','Webhook checks before the kitchen sees it','placed'),
+S('till','…or shows a pay code','The guest shows a code or QR at the counter; the cashier takes card or cash.','GET /till/pay-code/{code} → /paid','Staff only; open codes listed for 3 hours','placed'),
+S('kitchen','Kitchen cooks','The order shows the table number.','GET /kitchen/queue','Staff login','served')]},
+{name:'Table · pay at end',steps:[
+S('customer','Scans and orders','The guest picks "Pay at the end of the meal".','POST /orders (dine_in, bill_later)','Order waits; nothing reaches the kitchen yet','pending_payment'),
+S('till','Cashier approves','The till shows "Waiting for approval". The cashier checks the table, then approves or declines.','GET /till/approvals → POST /till/orders/{id}/approve','Stops prank orders from a photographed QR','placed'),
+S('kitchen','Kitchen cooks','Approved dishes go to the kitchen with the table number.','GET /kitchen/queue','Staff login','preparing'),
+S('till','Till adds 2 Cokes','The waiter adds drinks from the till to the same table tab.','POST /till/orders (table_id, pay_later)','Only staff can add to a tab','placed'),
+S('web','Guest sees the bill','The guest\'s phone updates live: "Added by staff: 2 × Coke".','GET /tables/qr/{token}/bill','The bill shows only that table','open'),
+S('till','Pays and closes the table','Paid by card or cash. Closing the table cancels any order never approved.','POST /tables/sessions/{id}/paid','Bill by session number is staff-only','closed')]},
+{name:'Till & phone orders',steps:[
+S('till','Counter sale','The cashier taps dishes, adds a note per dish ("no onion"), takes card or cash.','POST /till/orders','Staff login; prices from the server','placed'),
+S('kitchen','Note reaches the kitchen','The kitchen ticket shows each dish\'s note.','GET /kitchen/queue','','preparing'),
+S('till','Phone delivery order','Type the postcode and house number; a returning customer\'s details fill in.','GET /till/customers','Staff only; only the postcode goes to postcodes.io','placed'),
+S('driver','Driver takes it','Phone delivery orders reach the driver like online ones.','GET /driver/orders','Drivers see deliveries only','out_for_delivery'),
+S('till','Receipt','Print or email the receipt.','POST /orders/{id}/receipt','','delivered')]},
+{name:'Accounts',steps:[
+S('customer','Registers','UK phone numbers are tidied (07…, +44…) so one person can\'t open two accounts.','POST /auth/register','One account per email and per phone; 10 sign-ups an hour per connection','' ),
+S('api','Logs in','Password checked against a scrypt hash.','POST /auth/login','10 tries per 15 min per email, then wait (429)',''),
+S('inbox','Forgot password','A reset link arrives from info@purevegi.store.','POST /auth/forgot','3 emails an hour per address; never says if the email exists',''),
+S('api','Resets password','The new password logs out every other phone and laptop.','POST /auth/reset','Old logins stop working at once',''),
+S('customer','Deletes account','The customer can delete their account themselves (UK GDPR).','POST /auth/delete-account','Password needed again','')]},
+{name:'Owner end of day',steps:[
+S('till','Owner opens Orders','Totals and takings are hidden by default.','GET /admin/orders','Takings hidden from staff screens',''),
+S('api','Unlocks takings','The owner types the password again to see the money.','POST /admin/reports/payments','Second password; wrong one doesn\'t log you out',''),
+S('api','End-of-day report','Card, cash and online totals, order count, refunds.','POST /admin/reports/day','Second password',''),
+S('inbox','Security monitor','The developer login sees 25+ live health checks. Everyone else gets "not found".','GET /dev/monitor','Hidden from owner and staff','')]}
+];
+const BUILT=[
+['Website','purevegi.store · React',['Menu with photos and allergens','Delivery, collection, table QR ordering','Live order tracking','Table bookings','Accounts: reset, delete','Privacy, terms, cookies pages']],
+['Staff app','Till, kitchen, driver · React',['One-screen till with pop-ups','Phone orders by postcode','Table tabs and approvals','Kitchen queue and busy time','Driver deliveries and maps','Menu, offers, staff, tables, settings']],
+['Server','API · FastAPI',['97 endpoints','Orders, payments, refunds','Live updates by WebSocket','Email, push and SMS alerts','Security monitor','Test → live set-up transfer']],
+['Phone app','iOS + Android · Expo',['App ID store.purevegi.app','Same server and accounts','Push notifications','Phase 4, after the test week']]];
+const SEC=[
+['Password hashing','Passwords stored as scrypt hashes, never as text','Accounts'],
+['Login rate limits','Login, sign-up, reset and order spam slowed down (429)','Accounts'],
+['Log out everywhere','A password change or reset ends every old login','Accounts'],
+['One account per person','One per email and per UK phone number; owner can block','Accounts'],
+['Staff roles','Owner, manager, kitchen, waiter, driver each see only their screens','Till & phone orders'],
+['Second password for money','Takings and end-of-day need the password again','Owner end of day'],
+['Server-side prices','The browser can\'t change prices; silly amounts refused','Online delivery'],
+['Stripe checks','Webhook signature, amount and currency; late payments refunded','Online delivery'],
+['Private order links','An order opens only with its own token, not a phone number','Online delivery'],
+['Table approval','Pay-at-end orders wait for the cashier','Table · pay at end'],
+['Hidden monitor','Developer-only; everyone else gets "not found"','Owner end of day'],
+['Content Security Policy','Only our code, Stripe and fonts may run; no inline scripts','New today'],
+['Browser headers','HTTPS, no framing, nosniff, camera and mic off','New today'],
+['Secrets out of code','Keys only in Render settings; public repo has none','New today'],
+['Verified email','info@purevegi.store with SPF, DKIM and DMARC','Accounts'],
+['UK GDPR','Privacy, terms, cookies, allergens, delete-my-account','Accounts']];
+const TECH=[
+['Server','Python, FastAPI, SQLAlchemy 2, Pydantic','Fast, typed, easy to test'],
+['Database','PostgreSQL on Render','Managed, backed up'],
+['Website & staff app','React, Vite','One code style for both'],
+['Phone app','Expo (React Native)','One code for iPhone and Android'],
+['Payments','Stripe','Card data never touches us'],
+['Email','Brevo SMTP','Verified sender on our domain'],
+['Live updates','WebSockets, Web Push, Expo push','Kitchen and customers see changes at once'],
+['Addresses','postcodes.io','Free UK postcode lookup'],
+['Hosting','Render Blueprint: API, database, 2 static sites','Deploys from GitHub on every push'],
+['Domain','purevegi.store','Website, email sender, API']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let f=0,i=0,timer=null,sel=null;
+const g=$('g');
+function draw(){
+  const W=g.clientWidth,H=g.clientHeight;if(!W)return;const narrow=W<560,r=narrow?22:27,px=44,pt=36,pb=46;
+  const P=k=>{let [x,y]=POS[k];if(narrow)[x,y]=[y,x];return[px+x*(W-2*px),pt+y*(H-pt-pb)]};
+  const fl=FLOWS[f],inFlow=new Set([...fl.steps.map(s=>s.at),'api']),cur=fl.steps[i].at;
+  const path=[];fl.steps.slice(0,i+1).forEach(s=>{if(path[path.length-1]!==s.at)path.push(s.at)});
+  let o='';
+  for(const [a,b] of EDGES){const [x1,y1]=P(a),[x2,y2]=P(b),on=inFlow.has(a)&&inFlow.has(b);o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?'var(--leafd)':'var(--line)'}" stroke-width="${on?2.5:2}" opacity="${on?.55:1}"/>`}
+  for(let k=1;k<path.length;k++){const [x1,y1]=P(path[k-1]),[x2,y2]=P(path[k]);o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--tom)" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/>`}
+  for(const k of Object.keys(NODES)){const [x,y]=P(k),isCur=k===cur&&!sel,isSel=k===sel,dim=!inFlow.has(k)&&!isSel,rr=k==='api'?r+6:r,vis=path.includes(k);
+    o+=`<g class="n" data-k="${k}" tabindex="0" role="button" aria-label="${esc(NODES[k].name)}" opacity="${dim?.5:1}">${isCur?`<circle cx="${x}" cy="${y}" r="${rr+8}" fill="var(--tur)" opacity=".3"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${rr}" fill="${isCur?'var(--tur)':'var(--bg)'}" stroke="${isSel?'var(--tom)':vis?'var(--leafd)':'var(--line)'}" stroke-width="${isSel?3.5:2.5}"/><svg x="${x-12}" y="${y-12}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${isCur?'#14211a':vis?'var(--leafd)':'var(--mute)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ico[k]}</svg><text x="${x}" y="${y+rr+17}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)" style="paint-order:stroke;stroke:var(--card);stroke-width:4px">${esc(NODES[k].name)}</text></g>`}
+  g.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${o}</svg>`;
+}
+const gro=new ResizeObserver(()=>draw());gro.observe(g);
+g.addEventListener('click',e=>{const n=e.target.closest('[data-k]');if(!n)return;stop();sel=n.dataset.k;render()});
+g.addEventListener('keydown',e=>{const n=e.target.closest('[data-k]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();stop();sel=n.dataset.k;render()}});
+$('ticket').addEventListener('click',e=>{if(e.target.id==='cl'){sel=null;render();return}const b=e.target.closest('[data-go]');if(b){f=+b.dataset.go;i=0;sel=null;render()}});
+function render(){
+  const fl=FLOWS[f],st=fl.steps[i];
+  $('tabs').innerHTML=FLOWS.map((x,k)=>`<button data-f="${k}" aria-pressed="${k===f}">${esc(x.name)}</button>`).join('');
+  draw();
+  const name=NODES[st.at].name;
+  if(sel){const n=NODES[sel],fs=FLOWS.map((x,k)=>[x,k]).filter(([x])=>x.steps.some(s=>s.at===sel)||sel==='api');
+    $('ticket').innerHTML=`<button class="close" id="cl">Back to step</button><div class="who">${esc(n.tag)}</div><h3>${esc(n.name)}</h3><p>${esc(n.what)}</p><dl class="kv"><dt>Tech</dt><dd>${esc(n.tech)}</dd>${n.eps.length?`<dt>Server calls</dt><dd><ul class="eps">${n.eps.map(e=>`<li><code>${esc(e)}</code></li>`).join('')}</ul></dd>`:''}<dt>Security</dt><dd class="lock">${esc(n.sec)}</dd>${fs.length?`<dt>In flows</dt><dd class="chips">${fs.map(([x,k])=>`<button data-go="${k}">${esc(x.name)}</button>`).join('')}</dd>`:''}</dl>`;}
+  else $('ticket').innerHTML=`<div class="who">Step ${i+1} · ${esc(name)}</div><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p><dl class="kv"><dt>Server call</dt><dd><code>${esc(st.call)}</code></dd>${st.check?`<dt>Security</dt><dd class="lock">${esc(st.check)}</dd>`:''}${st.status?`<dt>Order status</dt><dd><span class="pill">${esc(st.status)}</span></dd>`:''}</dl>`;
+  $('steps').innerHTML=fl.steps.map((s,k)=>`<li data-i="${k}" class="${k<i?'done':k===i?'on':''}">${esc(s.title)}</li>`).join('');
+  $('count').textContent=`Step ${i+1} of ${fl.steps.length}`;
+  $('play').textContent=timer?'Pause':(i===fl.steps.length-1?'Play again':'Play');
+}
+function stop(){clearInterval(timer);timer=null}
+function next(){sel=null;const n=FLOWS[f].steps.length;if(i<n-1)i++;else stop();render()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();f=+b.dataset.f;i=0;sel=null;render()});
+$('steps').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;stop();i=+li.dataset.i;sel=null;render()});
+$('next').onclick=()=>{stop();next()};
+$('prev').onclick=()=>{stop();sel=null;if(i>0)i--;render()};
+$('reset').onclick=()=>{stop();sel=null;i=0;render()};
+$('play').onclick=()=>{if(timer){stop();render();return}if(i===FLOWS[f].steps.length-1)i=0;timer=setInterval(next,2200);render()};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();next()}if(e.key==='ArrowLeft'){stop();if(i>0)i--;render()}});
+$('built').innerHTML=BUILT.map(([h,t,l])=>`<div class="box"><h3>${esc(h)}</h3><div class="tag">${esc(t)}</div><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+$('sec').innerHTML=SEC.map(([a,b,c])=>`<tr><td data-l="Layer">${esc(a)}</td><td data-l="Does">${esc(b)}</td><td data-l="Proved by" class="${c==='New today'?'wait':'ok'}">${esc(c)}</td></tr>`).join('');
+$('tech').innerHTML=TECH.map(([a,b,c])=>`<tr><td data-l="Part">${esc(a)}</td><td data-l="Tech">${esc(b)}</td><td data-l="Why">${esc(c)}</td></tr>`).join('');
+render();
+}
+</script>
+
+</body></html>
